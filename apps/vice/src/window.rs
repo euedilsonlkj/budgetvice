@@ -35,6 +35,7 @@ use windows_sys::core::{PCWSTR, w};
 use crate::art;
 use crate::choices::{Choices, QUESTIONS, Size, extras, sizes};
 use crate::engine::{self, Folders};
+use crate::saves;
 use crate::start::{End, News, Start, obstacle};
 use crate::system::{self, Together, say, wide};
 
@@ -119,6 +120,7 @@ pub fn open() {
         .unwrap_or_default();
     let window = Window::new(Folders { root });
     window.show();
+    window.offer_saves();
     let mut message = MSG::default();
     // SAFETY: the usual loop; `window` lives until it has ended.
     unsafe {
@@ -311,6 +313,49 @@ impl Window {
             let known = !self.choices.borrow().game.as_os_str().is_empty();
             SetFocus(if known { self.play } else { self.browse });
             self.explain(if known { "" } else { FOLDER_HINT });
+        }
+    }
+
+    /// Asks once whether to copy the saves of another program such as Vodka.
+    fn offer_saves(&self) {
+        let own = self.at.data(&self.choices.borrow());
+        let Some(found) = saves::elsewhere(&self.at.root, &own) else {
+            return;
+        };
+        let when = saves::ago(found.newest.elapsed().unwrap_or_default());
+        let kept = if saves::has_any(&own) {
+            "\n\nO progresso que já existe aqui vai para uma pasta de backup."
+        } else {
+            ""
+        };
+        let question = format!(
+            "Encontrei o seu progresso de outro port do jogo:\n\n{}\n{} save(s), o último {when}.\n\nCopiar para cá? \
+             O original não é alterado. Feche o outro port antes de continuar.{kept}",
+            found.data.display(),
+            found.count
+        );
+        let yes = say(self.handle, &question, MB_YESNO | MB_ICONQUESTION);
+        let done = if yes {
+            saves::bring(&found, &own).map(Some)
+        } else {
+            Ok(None)
+        };
+        match done {
+            Ok(brought) => {
+                let _ = saves::note_asked(&own);
+                if let Some(backup) = brought {
+                    let backup = backup.map_or_else(String::new, |folder| {
+                        format!("\n\nO que havia aqui está em\n{}", folder.display())
+                    });
+                    let text = format!("Pronto, o seu progresso foi copiado.{backup}");
+                    say(self.handle, &text, MB_ICONINFORMATION);
+                }
+            }
+            Err(error) => {
+                let text =
+                    format!("Não foi possível copiar o progresso, e nada foi alterado.\n\n{error}");
+                say(self.handle, &text, MB_ICONERROR);
+            }
         }
     }
 

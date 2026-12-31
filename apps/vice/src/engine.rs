@@ -167,7 +167,7 @@ impl Folders {
     pub fn cache(&self, choices: &Choices) -> PathBuf {
         self.place(choices, "LARP_CACHE_DIR", "cache")
     }
-    fn data(&self, choices: &Choices) -> PathBuf {
+    pub fn data(&self, choices: &Choices) -> PathBuf {
         self.place(choices, "LARP_DATA_DIR", "data")
     }
     fn settings(&self, choices: &Choices) -> PathBuf {

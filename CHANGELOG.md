@@ -1,5 +1,10 @@
 # Changes
 
+## 1.0.2, Edilson's edition (31 December 2026)
+
+- At its first start the launcher looks for saves of another port of the same family, such as Vodka, and offers to copy
+  them. The original stays as it is, and saves that are here already are moved to a backup folder.
+
 ## 1.0.1, Edilson's edition (31 December 2026)
 
 A modified copy of BudgetVice 1.0.0 by Fahad0141. The engine is the same; only the launcher differs.
