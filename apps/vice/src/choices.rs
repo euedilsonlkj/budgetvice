@@ -35,8 +35,10 @@ const fn answer(
 }
 
 const TEXTURES: usize = 2;
+/// Where the test is in [`QUESTIONS`].
+const TEST: usize = 6;
 
-pub static QUESTIONS: [Question; 6] = [
+pub static QUESTIONS: [Question; 7] = [
     Question {
         key: "quality",
         label: "Qualidade da imagem",
@@ -119,6 +121,19 @@ pub static QUESTIONS: [Question; 6] = [
         answers: &[
             answer("full", "Tela cheia", &[("LARP_DISPLAY_MODE", "borderless")]),
             answer("window", "Janela", &[("LARP_DISPLAY_MODE", "windowed")]),
+        ],
+    },
+    Question {
+        key: "test",
+        label: "Teste de FPS",
+        hint: "Pare na rua e aperte F8: em 9 minutos, mede quanto cada efeito pesa na sua placa.",
+        answers: &[
+            answer("off", "Desligado", &[("LARP_HITCH_MS", "150")]),
+            answer(
+                "on",
+                "Ligado (F8 durante o jogo)",
+                &[("LARP_HITCH_MS", "1"), ("LARP_LIVE_SWITCHES", "1")],
+            ),
         ],
     },
 ];
@@ -225,7 +240,7 @@ impl Choices {
             .rev()
             .find(|(w, h)| w * h <= pixels)
             .or(offered.first());
-        let mut answers = [1, 1, 1, 0, 0, 0];
+        let mut answers = [1, 1, 1, 0, 0, 0, 0];
         answers[TEXTURES] = textures;
         Self {
             game: PathBuf::new(),
@@ -244,6 +259,8 @@ impl Choices {
             match key {
                 "game" => self.game = value.into(),
                 "resolution" => self.size = size(value).unwrap_or(self.size),
+                // Off at every start: it is for one evening, and fills the log.
+                "test" => {}
                 "declined_admin" => self.declined_admin = value == "yes",
                 _ => {
                     let answer = QUESTIONS.iter().position(|q| q.key == key).and_then(|q| {
@@ -260,6 +277,11 @@ impl Choices {
             }
         }
         self
+    }
+
+    /// Whether the effects are to be measured in this run.
+    pub fn tests(&self) -> bool {
+        self.answers[TEST] == 1
     }
 
     /// The text of `vice.ini`.
@@ -314,7 +336,8 @@ mod tests {
         ] {
             assert!(switches.contains(&wanted), "{wanted:?}");
         }
-        assert_eq!(switches.len(), 7);
+        assert_eq!(switches.len(), 8);
+        assert!(!c.tests());
         assert_eq!(Choices::suggested(None, (1366, 768)), c);
     }
 
@@ -358,7 +381,7 @@ mod tests {
         let mut c = tested();
         c.game = PathBuf::from(r"D:\Games = mine\Böx [1]; x");
         c.size = (2560, 1440);
-        c.answers = [3, 0, 0, 1, 1, 1];
+        c.answers = [3, 0, 0, 1, 1, 1, 0];
         c.declined_admin = true;
         c.extras = vec![
             ("LARP_FRAME_RATE".into(), "120".into()),
@@ -367,6 +390,9 @@ mod tests {
         assert_eq!(tested().with(&c.text()), c);
         assert_eq!(tested().with(&format!("\u{feff}{}", c.text())), c);
         assert_eq!(tested().with(&tested().text()), tested());
+        c.answers[TEST] = 1;
+        assert!(c.tests() && !tested().with(&c.text()).tests());
+        assert_eq!(QUESTIONS[TEST].key, "test");
     }
 
     #[test]

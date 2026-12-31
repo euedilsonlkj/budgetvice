@@ -35,6 +35,7 @@ use windows_sys::core::{PCWSTR, w};
 use crate::art;
 use crate::choices::{Choices, QUESTIONS, Size, extras, sizes};
 use crate::engine::{self, Folders};
+use crate::measure::in_the_cloud;
 use crate::saves;
 use crate::start::{End, News, Start, obstacle};
 use crate::system::{self, Together, say, wide};
@@ -49,7 +50,7 @@ const DC_HASDEFID: isize = 0x534B;
 
 // Places and sizes for a screen at 100 %.
 const WIDTH: i32 = 468;
-const HEIGHT: i32 = 526;
+const HEIGHT: i32 = 562;
 const HEAD: i32 = 96;
 const EDGE: i32 = 24;
 const ANSWER: i32 = 174;
@@ -65,7 +66,7 @@ const FOLDER: usize = 101;
 const LISTS: usize = 200;
 
 const FOLDER_HINT: &str =
-    "A pasta da sua cópia do jogo, a que tem o game_scarlett_master.exe dentro.";
+    "O game_scarlett_master.exe da sua cópia do jogo. A pasta dele fica guardada.";
 const SIZE_HINT: &str =
     "Pode ser maior que a sua tela: reduzida, a imagem fica mais estável. Maior é mais lento.";
 
@@ -121,6 +122,7 @@ pub fn open() {
     let window = Window::new(Folders { root });
     window.show();
     window.offer_saves();
+    window.warn_of_the_cloud();
     let mut message = MSG::default();
     // SAFETY: the usual loop; `window` lives until it has ended.
     unsafe {
@@ -239,7 +241,7 @@ impl Window {
             // Made in the order Tab goes through them, each after its label.
             let mut labels = [null_mut(); 2 + QUESTIONS.len()];
             let mut lists = [null_mut(); 1 + QUESTIONS.len()];
-            labels[0] = label("Pasta do jogo");
+            labels[0] = label("Arquivo do jogo");
             let folder = control(
                 w!("EDIT"),
                 &choices.game.to_string_lossy(),
@@ -314,6 +316,24 @@ impl Window {
             SetFocus(if known { self.play } else { self.browse });
             self.explain(if known { "" } else { FOLDER_HINT });
         }
+    }
+
+    /// Says once that the folder is one OneDrive sends to the cloud.
+    fn warn_of_the_cloud(&self) {
+        let said = self.at.logs().join("aviso-onedrive.txt");
+        if !in_the_cloud(&self.at.root) || said.exists() {
+            return;
+        }
+        let text = format!(
+            "Esta pasta está dentro do OneDrive:\n{}\n\nEle tenta enviar para a nuvem até 20 GB de arquivos do jogo, e \
+             isso pode causar travadas.\n\nFeche o BudgetVice, recorte a pasta BudgetVice-Edilson e cole no C:\\. O \
+             progresso e os shaders vão junto.",
+            self.at.root.display()
+        );
+        say(self.handle, &text, MB_ICONWARNING);
+        let _ = std::fs::create_dir_all(self.at.logs()).and_then(|()| {
+            std::fs::write(said, "Apague este arquivo para ver o aviso de novo.\r\n")
+        });
     }
 
     /// Asks once whether to copy the saves of another program such as Vodka.
@@ -579,8 +599,8 @@ impl Window {
         }
         if let Err(error) = self.at.make(&choices).and_then(|()| self.save()) {
             let text = format!(
-                "BudgetVice cannot write to its own folder:\n{}\n\n{error}\n\nMove it to a folder of yours, such as \
-                 C:\\Games.",
+                "O BudgetVice não consegue gravar na própria pasta:\n{}\n\n{error}\n\nMova-a para uma pasta sua, como \
+                 C:\\Jogos.",
                 self.at.root.display()
             );
             say(self.handle, &text, MB_ICONWARNING);

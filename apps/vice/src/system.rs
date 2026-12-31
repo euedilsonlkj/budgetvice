@@ -15,6 +15,7 @@ use windows_sys::Win32::Devices::DeviceAndDriverInstallation::{
 };
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, RECT};
 use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+use windows_sys::Win32::System::Diagnostics::Debug::MessageBeep;
 use windows_sys::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
@@ -27,18 +28,42 @@ use windows_sys::Win32::System::Threading::{GetExitCodeProcess, INFINITE, WaitFo
 use windows_sys::Win32::UI::Controls::Dialogs::{
     GetOpenFileNameW, OFN_FILEMUSTEXIST, OFN_HIDEREADONLY, OFN_NOCHANGEDIR, OPENFILENAMEW,
 };
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_F8};
 use windows_sys::Win32::UI::Shell::{
     SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW, ShellExecuteW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GetWindowRect, GetWindowThreadProcessId, IDOK, IDYES, IsWindowVisible,
-    MESSAGEBOX_STYLE, MessageBoxW, SW_HIDE, SW_SHOWNORMAL,
+    EnumWindows, GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId, IDOK, IDYES,
+    IsWindowVisible, MB_ICONINFORMATION, MB_ICONWARNING, MESSAGEBOX_STYLE, MessageBoxW, SW_HIDE,
+    SW_SHOWNORMAL,
 };
 use windows_sys::core::{BOOL, PCWSTR, w};
 
 /// Text as Windows takes it.
 pub fn wide(text: impl AsRef<OsStr>) -> Vec<u16> {
     text.as_ref().encode_wide().chain([0]).collect()
+}
+
+/// Whether F8 is held down in the window of this process.
+pub fn test_key(process: u32) -> bool {
+    let mut owner = 0;
+    // SAFETY: `owner` outlives the call, and a window that is gone gives 0.
+    unsafe {
+        GetWindowThreadProcessId(GetForegroundWindow(), &mut owner);
+        owner == process && GetAsyncKeyState(i32::from(VK_F8)) < 0
+    }
+}
+
+/// A sound for the start of a test, and another for its end.
+pub fn beep(end: bool) {
+    // SAFETY: takes any of the sounds Windows has.
+    unsafe {
+        MessageBeep(if end {
+            MB_ICONWARNING
+        } else {
+            MB_ICONINFORMATION
+        })
+    };
 }
 
 /// A message box; whether it was answered with Yes or OK.

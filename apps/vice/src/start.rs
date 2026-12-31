@@ -163,6 +163,7 @@ impl Start<'_> {
         // the front as ours would.
         unsafe { AllowSetForegroundWindow(u32::MAX) };
         let mut child = self.at.play(&self.choices)?;
+        let child_id = child.id();
         let status = loop {
             if let Some(status) = child.try_wait()? {
                 break Some(status);
@@ -183,13 +184,26 @@ impl Start<'_> {
             return Ok(failed(status.code().unwrap_or(-1), false));
         }
         (self.tell)(News::Playing);
-        Ok(match child.wait()?.code().unwrap_or(-1) {
+        let over = AtomicBool::new(false);
+        let test = self.at.test(&self.choices);
+        let ended = std::thread::scope(|threads| {
+            if self.choices.tests() {
+                threads.spawn(|| test.wait(child_id, &over));
+            }
+            let ended = child.wait();
+            over.store(true, SeqCst);
+            ended
+        });
+        Ok(match ended?.code().unwrap_or(-1) {
             0 => {
                 // All of it is in last.log too.
                 let _ = std::fs::remove_file(self.at.errors());
                 End::Quit
             }
-            code => failed(code, true),
+            code => {
+                self.at.keep_failure();
+                failed(code, true)
+            }
         })
     }
 }
@@ -211,8 +225,9 @@ fn stop(child: &mut Child) -> io::Result<()> {
 fn trouble(code: i32, played: bool) -> String {
     match code as u32 {
         0x887a_0005..=0x887a_0007 | 0x887a_0020 => {
-            "O driver de vídeo parou, e o jogo junto. Isso acontece quando a placa fica sem memória ou com overclock alto \
-             demais.\n\nTexturas ou resolução menores podem ajudar."
+            "A placa de vídeo parou de responder, e o jogo fechou junto. O seu progresso fica no último salvamento \
+             automático.\n\nReinicie o PC antes de jogar de novo. Se acontecer outra vez, tire qualquer overclock e \
+             baixe a qualidade da imagem ou as texturas."
                 .into()
         }
         0xc000_0135 => "Falta um arquivo do Windows de que o jogo precisa.".into(),
@@ -319,7 +334,7 @@ mod tests {
 
     #[test]
     fn each_end_has_its_words() {
-        assert!(trouble(0x887a_0005_u32 as i32, true).contains("driver de vídeo"));
+        assert!(trouble(0x887a_0005_u32 as i32, true).contains("placa de vídeo"));
         assert!(trouble(0xc000_0005_u32 as i32, true).contains("0xc0000005"));
         assert!(trouble(0, false).contains("antes de mostrar uma janela"));
     }

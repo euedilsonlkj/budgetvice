@@ -11,6 +11,7 @@ use std::process::{Child, Command, Stdio};
 use windows_sys::Win32::System::Threading::{BELOW_NORMAL_PRIORITY_CLASS, CREATE_NO_WINDOW};
 
 use crate::choices::{Choices, Size};
+use crate::measure::Test;
 
 /// The title's program, as its folder has it.
 pub const GAME: &str = "game_scarlett_master.exe";
@@ -38,7 +39,7 @@ const PARTS: [&str; 9] = [
 /// The settings the measurements were made with, whatever the player
 /// chooses. An option given this way is locked in the engine's own menu
 /// (F10); what a player may want to change there is in [`FIRST_SETTINGS`].
-const SWITCHES: [(&str, &str); 30] = [
+const SWITCHES: [(&str, &str); 29] = [
     // The picture.
     ("LARP_UPSCALER", "fsr"),
     ("LARP_SHARPENING", "off"),
@@ -76,10 +77,9 @@ const SWITCHES: [(&str, &str); 30] = [
     ("LARP_THIN_BOOST", "highest"),
     ("LARP_SMOOTH_STREAM_PACE", "1"),
     // The rest: keyboard or pad symbols, no opening films, and notes in the
-    // log about long frames and late loading.
+    // log about late loading (those on long frames go with the test).
     ("LARP_PROMPTS", "auto"),
     ("LARP_SKIP_INTRO", "1"),
-    ("LARP_HITCH_MS", "70"),
     ("LARP_STREAM_SCORE", "1"),
 ];
 
@@ -191,6 +191,26 @@ impl Folders {
             missing.push("shader-replace");
         }
         missing
+    }
+
+    /// What a test of the effects reads and writes.
+    pub fn test(&self, choices: &Choices) -> Test {
+        Test {
+            switches: self.engine().join("live-switches.txt"),
+            settings: self.settings(choices),
+            log: self.logs().join("last.log"),
+            report: self.logs().join("teste-de-fps.txt"),
+        }
+    }
+
+    /// Keeps the log of a run that went wrong beside those of the two before,
+    /// where the next starts do not write over it.
+    pub fn keep_failure(&self) {
+        let kept = |n: u32| self.logs().join(format!("queda-{n}.log"));
+        for n in [2, 1] {
+            let _ = fs::rename(kept(n), kept(n + 1));
+        }
+        let _ = fs::copy(self.logs().join("last.log"), kept(1));
     }
 
     /// Makes the folders a run writes to and, at the first start, the
@@ -524,6 +544,21 @@ mod tests {
         let own = given(&c, 28);
         assert_eq!(own["LARP_PIPELINE_WORKERS"], "5");
         assert_eq!(own["LARP_IN_WORLD_PIPELINE_WORKERS"], "1");
+    }
+
+    #[test]
+    fn the_logs_of_the_last_three_failures_are_kept() {
+        let root = std::env::temp_dir().join(format!("vice-failures-{}", std::process::id()));
+        let at = Folders { root: root.clone() };
+        fs::create_dir_all(at.logs()).unwrap();
+        for n in 1..=4 {
+            fs::write(at.logs().join("last.log"), format!("{n}")).unwrap();
+            at.keep_failure();
+        }
+        let read = |n| fs::read_to_string(at.logs().join(format!("queda-{n}.log"))).unwrap();
+        assert_eq!([read(1), read(2), read(3)], ["4", "3", "2"]);
+        assert_eq!(fs::read_dir(at.logs()).unwrap().count(), 4);
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

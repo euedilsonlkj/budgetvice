@@ -9,6 +9,8 @@ mod choices;
 #[cfg(windows)]
 mod engine;
 #[cfg(windows)]
+mod measure;
+#[cfg(windows)]
 mod saves;
 #[cfg(windows)]
 mod start;

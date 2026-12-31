@@ -1,5 +1,15 @@
 # Changes
 
+## 1.0.3, Edilson's edition (31 December 2026)
+
+- A test of what each effect costs on this card: with "Teste de FPS" on, F8 in the game turns 17 of the game's settings
+  down one after the other, twice, and writes the frame rates to `logs\teste-de-fps.txt`. Nothing stays changed.
+- White rooms: in very bright ones the stand-in for indirect light fed itself (`self=0.9` instead of 0.8 in
+  `engine\ambient-live.txt`).
+- The logs of the last three failures are kept (`logs\queda-1.log` to `queda-3.log`).
+- Only frames of 0.15 s or longer are noted in the log, not nearly every one: it took 80 MB in four hours.
+- A word of warning when the folder lies in OneDrive.
+
 ## 1.0.2, Edilson's edition (31 December 2026)
 
 - At its first start the launcher looks for saves of another port of the same family, such as Vodka, and offers to copy
