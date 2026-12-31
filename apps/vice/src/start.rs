@@ -36,12 +36,12 @@ pub enum End {
 /// The room the prepared shaders and what a first drive adds need, with some to spare.
 const ROOM: u64 = 20 << 30;
 
-const LIMIT: &str = "The NVIDIA driver allows a game only a small space for its shaders, and this game can crash when \
-it is full. BudgetVice can raise that limit for its engine (vodka.exe). It is done once, and Windows will ask for \
-administrator rights.\n\nRaise it now?";
+const LIMIT: &str = "O driver da NVIDIA reserva pouco espaço para os shaders de um jogo, e este pode fechar quando \
+ele enche. O BudgetVice pode aumentar esse limite só para o motor dele (vodka.exe). É feito uma vez, e o Windows vai \
+pedir permissão de administrador.\n\nAumentar agora?";
 
-const DRIVER: &str = "The graphics card or its driver has changed since the shaders were prepared, so they have to be \
-compiled again. That takes about 15 minutes. Without it the game stutters more for a while.\n\nDo it now?";
+const DRIVER: &str = "A placa de vídeo ou o driver mudou desde que os shaders foram preparados, então eles precisam ser \
+compilados de novo. Leva uns 15 minutos. Sem isso o jogo trava mais por um tempo.\n\nFazer agora?";
 
 pub struct Start<'a> {
     pub at: &'a Folders,
@@ -62,7 +62,7 @@ impl Start<'_> {
     pub fn run(self) -> End {
         self.steps().unwrap_or_else(|error| {
             End::Failed(
-                format!("The engine could not be started.\n\n{error}"),
+                format!("Não foi possível iniciar o motor.\n\n{error}"),
                 false,
             )
         })
@@ -70,7 +70,7 @@ impl Start<'_> {
 
     fn steps(&self) -> io::Result<End> {
         let stopped = || self.stop.load(SeqCst);
-        self.doing("Starting…", None);
+        self.doing("Iniciando…", None);
         let limited = !self.choices.declined_admin && self.at.driver_limit() == Some(2);
         // Asked once: neither a no nor a driver that refuses changes by
         // asking again.
@@ -105,7 +105,7 @@ impl Start<'_> {
         let free = system::free_space(&self.at.cache(&self.choices)).unwrap_or(u64::MAX);
         if !self.at.has_begun(&self.choices) && free < ROOM {
             let question = format!(
-                "Only {} GB are free on this drive. The game's prepared shaders need up to {} GB.\n\nGo on anyway?",
+                "Só há {} GB livres neste disco. Os shaders preparados do jogo precisam de até {} GB.\n\nContinuar mesmo assim?",
                 free >> 30,
                 ROOM >> 30
             );
@@ -113,7 +113,7 @@ impl Start<'_> {
                 return Ok(Some(End::Stopped));
             }
         }
-        const FIRST: &str = "Reading the game's files for its shaders…";
+        const FIRST: &str = "Lendo os shaders nos arquivos do jogo…";
         self.doing(FIRST, None);
         let child = self.at.prepare(&self.choices)?;
         self.preparing.add(&child);
@@ -123,14 +123,14 @@ impl Start<'_> {
         let mut pace = Pace::default();
         let log = self.at.preparation();
         let code = engine::follow(child, &log, |progress| match progress {
-            Progress::Reading(files) => self.doing(&format!("{FIRST} {files} so far"), None),
+            Progress::Reading(files) => self.doing(&format!("{FIRST} {files} até agora"), None),
             Progress::Shaders(done, total) => {
                 let left = pace
                     .left(Instant::now(), done, total)
-                    .map(|t| format!(", {t} left"))
+                    .map(|t| format!(", falta {t}"))
                     .unwrap_or_default();
                 let text = format!(
-                    "Preparing shaders: {done} of {total}{left}. Only needed the first time and after updates."
+                    "Preparando shaders: {done} de {total}{left}. Só na primeira vez e depois de atualizações."
                 );
                 self.doing(&text, Some((done, total)));
             }
@@ -145,9 +145,9 @@ impl Start<'_> {
             return Ok(None);
         }
         let question = format!(
-            "Not all shaders could be prepared (code {code:#x}).{}\n\nThe next start goes on from here. The file \
-             prepare.log in the folder logs has the details.\n\nPlay anyway? Parts of the world can be missing for a \
-             while.",
+            "Nem todos os shaders puderam ser preparados (código {code:#x}).{}\n\nO próximo início continua daqui. O \
+             arquivo prepare.log, na pasta logs, tem os detalhes.\n\nJogar mesmo assim? Partes do mundo podem faltar \
+             por um tempo.",
             because(&log)
         );
         Ok(if (self.ask)(&question) {
@@ -158,7 +158,7 @@ impl Start<'_> {
     }
 
     fn play(&self) -> io::Result<End> {
-        self.doing("Starting the game. This can take a minute…", None);
+        self.doing("Abrindo o jogo. Pode levar um minuto…", None);
         // SAFETY: only lets a window of another process, the title's, come to
         // the front as ours would.
         unsafe { AllowSetForegroundWindow(u32::MAX) };
@@ -211,13 +211,13 @@ fn stop(child: &mut Child) -> io::Result<()> {
 fn trouble(code: i32, played: bool) -> String {
     match code as u32 {
         0x887a_0005..=0x887a_0007 | 0x887a_0020 => {
-            "The graphics driver stopped, and the game with it. This happens when the card runs out of memory or is \
-             overclocked too far.\n\nLower textures or a lower resolution can help."
+            "O driver de vídeo parou, e o jogo junto. Isso acontece quando a placa fica sem memória ou com overclock alto \
+             demais.\n\nTexturas ou resolução menores podem ajudar."
                 .into()
         }
-        0xc000_0135 => "A Windows file the game needs is missing.".into(),
-        code if played => format!("The game stopped working (code {code:#x})."),
-        code => format!("The game ended before it could show a window (code {code:#x})."),
+        0xc000_0135 => "Falta um arquivo do Windows de que o jogo precisa.".into(),
+        code if played => format!("O jogo parou de funcionar (código {code:#x})."),
+        code => format!("O jogo fechou antes de mostrar uma janela (código {code:#x})."),
     }
 }
 
@@ -229,13 +229,13 @@ pub fn obstacle(at: &Folders, choices: &Choices) -> Option<(String, Option<&'sta
         .ancestors()
         .all(|folder| !folder.join(".larp-root").exists())
     {
-        return plain("Move this folder out of the source folder first: the engine keeps nothing of the game there.".into());
+        return plain("Tire esta pasta de dentro da pasta do código-fonte primeiro: o motor não guarda nada do jogo ali.".into());
     }
     let missing = at.missing();
     if !missing.is_empty() {
         return plain(format!(
-            "These files are missing in the engine folder:\n\n{}\n\nUnpack the whole download into one folder. If a \
-             virus scanner took them, get them back from its quarantine.",
+            "Faltam estes arquivos na pasta engine:\n\n{}\n\nExtraia o download inteiro em uma pasta só. Se o antivírus \
+             os removeu, restaure da quarentena.",
             missing.join("\n")
         ));
     }
@@ -245,7 +245,7 @@ pub fn obstacle(at: &Folders, choices: &Choices) -> Option<(String, Option<&'sta
         && std::is_x86_feature_detected!("lzcnt")
         && std::is_x86_feature_detected!("movbe");
     if !modern {
-        return plain("This processor is too old for the engine: it needs AVX2 (Intel from 2013, AMD from 2015).".into());
+        return plain("Este processador é antigo demais para o motor: ele precisa de AVX2 (Intel desde 2013, AMD desde 2015).".into());
     }
     let windows = std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into());
     let library = |name: &str| Path::new(&windows).join("System32").join(name).is_file();
@@ -254,15 +254,15 @@ pub fn obstacle(at: &Folders, choices: &Choices) -> Option<(String, Option<&'sta
         .all(library)
     {
         return Some((
-            "Microsoft's Visual C++ runtime is missing. It is free, and many games need it.\n\nOpen Microsoft's \
-             download now?"
+            "Falta o Visual C++ da Microsoft. É gratuito, e muitos jogos precisam dele.\n\nAbrir o download da Microsoft \
+             agora?"
                 .into(),
             Some("https://aka.ms/vs/17/release/vc_redist.x64.exe"),
         ));
     }
     if !engine::has_game(&choices.game) {
         return plain(format!(
-            "There is no {} in\n{}",
+            "Não há {} em\n{}",
             engine::GAME,
             choices.game.display()
         ));
@@ -288,8 +288,8 @@ impl Pace {
         }
         let minutes = took / (done - before) as f64 * total.saturating_sub(done) as f64 / 60.0;
         Some(match minutes.ceil() as u64 {
-            0 | 1 => "about a minute".into(),
-            m => format!("about {m} minutes"),
+            0 | 1 => "cerca de 1 minuto".into(),
+            m => format!("cerca de {m} minutos"),
         })
     }
 }
@@ -310,18 +310,18 @@ mod tests {
         for s in (4..=600).step_by(2) {
             last = pace.left(at(s), 12_000 + s * 10, 25_985);
         }
-        assert_eq!(last.as_deref(), Some("about 14 minutes"));
+        assert_eq!(last.as_deref(), Some("cerca de 14 minutos"));
         assert_eq!(
             pace.left(at(602), 25_980, 25_985).as_deref(),
-            Some("about a minute")
+            Some("cerca de 1 minuto")
         );
     }
 
     #[test]
     fn each_end_has_its_words() {
-        assert!(trouble(0x887a_0005_u32 as i32, true).contains("graphics driver"));
+        assert!(trouble(0x887a_0005_u32 as i32, true).contains("driver de vídeo"));
         assert!(trouble(0xc000_0005_u32 as i32, true).contains("0xc0000005"));
-        assert!(trouble(0, false).contains("before it could show a window"));
+        assert!(trouble(0, false).contains("antes de mostrar uma janela"));
     }
 
     #[test]

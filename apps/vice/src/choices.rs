@@ -39,82 +39,86 @@ const TEXTURES: usize = 2;
 pub static QUESTIONS: [Question; 6] = [
     Question {
         key: "quality",
-        label: "Picture quality",
-        hint: "How much of the resolution is really drawn; FSR fills in the rest. Lower is faster and softer.",
+        label: "Qualidade da imagem",
+        hint: "Quanto da resolução é desenhado de verdade; o FSR completa o resto. Menor é mais rápido e menos nítido.",
         answers: &[
-            answer("best", "Best", &[("LARP_UPSCALER_SCALE", "1.0")]),
+            answer("best", "Máxima", &[("LARP_UPSCALER_SCALE", "1.0")]),
             answer(
                 "high",
-                "High (recommended)",
+                "Alta (recomendada)",
                 &[("LARP_UPSCALER_SCALE", "0.8")],
             ),
-            answer("medium", "Medium", &[("LARP_UPSCALER_SCALE", "0.667")]),
-            answer("low", "Low", &[("LARP_UPSCALER_SCALE", "0.5")]),
+            answer("medium", "Média", &[("LARP_UPSCALER_SCALE", "0.667")]),
+            answer("low", "Baixa", &[("LARP_UPSCALER_SCALE", "0.5")]),
         ],
     },
     Question {
         key: "frames",
-        label: "Frame generation",
-        hint: "Adds pictures between the real ones. The game looks smoother and reacts a little later.",
+        label: "Geração de quadros",
+        hint: "Cria imagens entre as reais. O jogo parece mais fluido e responde um pouco depois.",
         answers: &[
-            answer("off", "Off", &[("LARP_FRAME_GENERATION", "off")]),
-            answer("2x", "2x (recommended)", &[("LARP_FRAME_GENERATION", "2x")]),
+            answer("off", "Desligada", &[("LARP_FRAME_GENERATION", "off")]),
+            answer("2x", "2x (recomendada)", &[("LARP_FRAME_GENERATION", "2x")]),
         ],
     },
     Question {
         key: "textures",
-        label: "Textures",
-        hint: "More than the card's memory can hold makes the game stutter.",
+        label: "Texturas",
+        hint: "Mais do que a memória da placa aguenta faz o jogo travar.",
         answers: &[
-            answer("high", "High (8 GB cards)", &[("LARP_TEXTURE_DETAIL", "0")]),
+            answer(
+                "high",
+                "Alta (placas de 8 GB)",
+                &[("LARP_TEXTURE_DETAIL", "0")],
+            ),
             answer(
                 "medium",
-                "Medium (6 GB cards)",
+                "Média (placas de 6 GB)",
                 &[("LARP_TEXTURE_DETAIL", "1")],
             ),
-            answer("low", "Low (4 GB cards)", &[("LARP_TEXTURE_DETAIL", "2")]),
+            answer(
+                "low",
+                "Baixa (placas de 4 GB)",
+                &[("LARP_TEXTURE_DETAIL", "2")],
+            ),
         ],
     },
     Question {
         key: "shadows",
-        label: "Shadows",
-        hint: "Near only is faster, but shadows further away are missing.",
+        label: "Sombras",
+        hint: "Só perto é mais rápido, mas as sombras distantes somem.",
         answers: &[
             answer(
                 "all",
-                "All (recommended)",
+                "Todas (recomendado)",
                 &[("LARP_SKIP_SHADOW_MESH", "0")],
             ),
-            answer("near", "Near only", &[("LARP_SKIP_SHADOW_MESH", "keep=1")]),
+            answer("near", "Só perto", &[("LARP_SKIP_SHADOW_MESH", "keep=1")]),
         ],
     },
     Question {
         key: "crowds",
-        label: "Traffic and people",
-        hint: "Fewer is easier on the processor, above all in the city.",
+        label: "Trânsito e pessoas",
+        hint: "Menos alivia o processador, principalmente na cidade.",
         answers: &[
             answer(
                 "fewer",
-                "Fewer (recommended)",
+                "Menos (recomendado)",
                 &[
                     ("LARP_CROWD_DENSITY", "0.45"),
                     ("LARP_TRAFFIC_DENSITY", "0.45"),
                 ],
             ),
-            answer("all", "All", &[]),
+            answer("all", "Tudo", &[]),
         ],
     },
     Question {
         key: "screen",
-        label: "Screen",
-        hint: "Alt+Enter switches between the two while you play.",
+        label: "Tela",
+        hint: "Alt+Enter troca entre as duas durante o jogo.",
         answers: &[
-            answer(
-                "full",
-                "Full screen",
-                &[("LARP_DISPLAY_MODE", "borderless")],
-            ),
-            answer("window", "Window", &[("LARP_DISPLAY_MODE", "windowed")]),
+            answer("full", "Tela cheia", &[("LARP_DISPLAY_MODE", "borderless")]),
+            answer("window", "Janela", &[("LARP_DISPLAY_MODE", "windowed")]),
         ],
     },
 ];

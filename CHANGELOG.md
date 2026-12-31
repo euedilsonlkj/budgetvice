@@ -1,5 +1,15 @@
 # Changes
 
+## 1.0.1, Edilson's edition (31 December 2026)
+
+A modified copy of BudgetVice 1.0.0 by Fahad0141. The engine is the same; only the launcher differs.
+
+- The launcher speaks Brazilian Portuguese.
+- With 20 or more processor threads, the engine sizes its own pool of workers by the memory that is free when the game
+  starts, instead of a fixed 4, and uses 3 instead of 2 while playing. Lines of your own in `vice.ini` still win. Not
+  measured yet.
+- GitHub builds the program (`.github/workflows/build.yml`).
+
 ## 1.0.0 (24 December 2026)
 
 The first version under this name. It is built on PascalVODKA. Where a number is not compared with PascalVODKA by name, it

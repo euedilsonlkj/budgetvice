@@ -51,7 +51,7 @@ const WIDTH: i32 = 468;
 const HEIGHT: i32 = 526;
 const HEAD: i32 = 96;
 const EDGE: i32 = 24;
-const ANSWER: i32 = 158;
+const ANSWER: i32 = 174;
 const ROW: i32 = 36;
 const LINE: i32 = 26;
 
@@ -64,9 +64,9 @@ const FOLDER: usize = 101;
 const LISTS: usize = 200;
 
 const FOLDER_HINT: &str =
-    "The folder of your own copy of the game, the one with game_scarlett_master.exe in it.";
+    "A pasta da sua cópia do jogo, a que tem o game_scarlett_master.exe dentro.";
 const SIZE_HINT: &str =
-    "It may be larger than your screen: scaled down, the picture looks calmer. Larger is slower.";
+    "Pode ser maior que a sua tela: reduzida, a imagem fica mais estável. Maior é mais lento.";
 
 #[derive(Clone, Copy, PartialEq)]
 enum State {
@@ -144,7 +144,7 @@ fn show_the_first() {
             ShowWindow(first, SW_RESTORE);
             SetForegroundWindow(first);
         } else {
-            say(null_mut(), "The game is still running.", MB_ICONINFORMATION);
+            say(null_mut(), "O jogo ainda está aberto.", MB_ICONINFORMATION);
         }
     }
 }
@@ -237,7 +237,7 @@ impl Window {
             // Made in the order Tab goes through them, each after its label.
             let mut labels = [null_mut(); 2 + QUESTIONS.len()];
             let mut lists = [null_mut(); 1 + QUESTIONS.len()];
-            labels[0] = label("Game folder");
+            labels[0] = label("Pasta do jogo");
             let folder = control(
                 w!("EDIT"),
                 &choices.game.to_string_lossy(),
@@ -245,11 +245,11 @@ impl Window {
                 WS_EX_CLIENTEDGE,
                 FOLDER,
             );
-            let browse = control(w!("BUTTON"), "Browse…", WS_TABSTOP, 0, BROWSE);
-            labels[1] = label("Resolution");
+            let browse = control(w!("BUTTON"), "Procurar…", WS_TABSTOP, 0, BROWSE);
+            labels[1] = label("Resolução");
             lists[0] = list(0);
             for &(w, h) in &offered {
-                let note = if (w, h) == best { " (recommended)" } else { "" };
+                let note = if (w, h) == best { " (recomendada)" } else { "" };
                 add(lists[0], &format!("{w} x {h}{note}"));
             }
             choose(
@@ -266,7 +266,7 @@ impl Window {
             }
             let play = control(
                 w!("BUTTON"),
-                "Play",
+                "Jogar",
                 BS_OWNERDRAW as u32 | WS_TABSTOP,
                 0,
                 PLAY,
@@ -495,7 +495,7 @@ impl Window {
     fn browse(&self) -> bool {
         let picked = system::pick(
             self.handle,
-            "Where is your copy of the game?",
+            "Onde está a sua cópia do jogo?",
             engine::GAME,
             &self.read().game,
         );
@@ -583,7 +583,7 @@ impl Window {
         self.turned.set(Some(Instant::now()));
         // SAFETY: calls on our own windows from their thread.
         unsafe {
-            SetWindowTextW(self.play, if busy { w!("Stop") } else { w!("Play") });
+            SetWindowTextW(self.play, if busy { w!("Parar") } else { w!("Jogar") });
             EnableWindow(self.play, 1);
             SetFocus(self.play);
             for &control in self.lists.iter().chain([&self.folder, &self.browse]) {
@@ -651,13 +651,13 @@ impl Window {
         }
         match end {
             End::Quit => {}
-            End::Stopped => self.explain("Stopped. The shaders prepared so far are kept."),
+            End::Stopped => self.explain("Parado. Os shaders já preparados foram guardados."),
             End::Failed(text, false) => {
                 say(self.handle, &text, MB_ICONERROR);
             }
             End::Failed(text, true) => {
                 let text =
-                    format!("{text}\n\nThe files in the folder logs may tell more. Open it?");
+                    format!("{text}\n\nOs arquivos da pasta logs podem explicar melhor. Abrir?");
                 if say(self.handle, &text, MB_YESNO | MB_ICONERROR) {
                     system::open(self.at.logs());
                 }
@@ -698,10 +698,7 @@ impl Window {
                 },
                 DT_LEFT,
             );
-            let version = concat!(
-                "For GTX 10 graphics cards  ·  version ",
-                env!("CARGO_PKG_VERSION")
-            );
+            let version = concat!("Edição do Edilson  ·  versão ", env!("CARGO_PKG_VERSION"));
             write(
                 to,
                 line,
@@ -733,9 +730,9 @@ impl Window {
             );
             picture(item.hDC, w, h, &face);
             let text = if self.state.get() == State::Ready {
-                "Play"
+                "Jogar"
             } else {
-                "Stop"
+                "Parar"
             };
             write(item.hDC, self.fonts.get()[3], text, place, DT_CENTER);
             if has(ODS_FOCUS) && !has(ODS_NOFOCUSRECT) {

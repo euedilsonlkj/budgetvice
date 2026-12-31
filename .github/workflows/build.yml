@@ -1,0 +1,29 @@
+name: Build
+
+on:
+  push:
+    branches: [edicao-edilson]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the launcher
+        run: cargo test --locked -p vice
+      - name: Build and pack
+        shell: powershell
+        run: .\scripts\build.ps1
+      - name: SHA-256 of the programs
+        shell: powershell
+        run: Get-FileHash dist\BudgetVice\vice.exe, dist\BudgetVice\engine\vodka.exe | Format-List
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BudgetVice-Edilson
+          path: dist/BudgetVice
+          if-no-files-found: error

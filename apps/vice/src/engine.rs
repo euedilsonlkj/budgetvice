@@ -104,6 +104,34 @@ max_tex_upgrades_per_frame = 10\r\n\
 world_height_shadow_quality = 2\r\n\
 shadow_long_shadows = on\r\n";
 
+/// From this many threads on, [`many_threads`] applies.
+const MANY_THREADS: usize = 20;
+
+/// The worker counts in [`SWITCHES`] were chosen on a processor with 12
+/// threads. A fixed count also keeps the engine from adding workers at a start
+/// from its cache by the memory that is free, so a processor with many threads
+/// gets none; in the world it gets the 3 the engine itself takes there.
+/// Preparing the shaders does not use these counts.
+fn many_threads(environment: &mut Vec<(String, OsString)>, choices: &Choices, threads: usize) {
+    if threads < MANY_THREADS {
+        return;
+    }
+    let own = |switch: &str| choices.extras.iter().any(|(name, _)| name == switch);
+    environment.retain(|(name, _)| {
+        own(name)
+            || !matches!(
+                name.as_str(),
+                "LARP_PIPELINE_WORKERS" | "LARP_PRELOAD_THREADS"
+            )
+    });
+    let in_world = "LARP_IN_WORLD_PIPELINE_WORKERS";
+    if !own(in_world) {
+        for (_, value) in environment.iter_mut().filter(|(name, _)| name == in_world) {
+            *value = "3".into();
+        }
+    }
+}
+
 impl Folders {
     pub fn engine(&self) -> PathBuf {
         self.root.join("engine")
@@ -258,9 +286,12 @@ impl Folders {
         if log.exists() {
             let _ = fs::rename(&log, self.logs().join("previous.log"));
         }
+        let mut environment = self.environment(choices);
+        let threads = std::thread::available_parallelism().map_or(1, usize::from);
+        many_threads(&mut environment, choices, threads);
         let mut command = self.command();
         command
-            .envs(self.environment(choices))
+            .envs(environment)
             .env("LARP_LOG_FILE", log)
             .stderr(fs::File::create(self.errors())?);
         command
@@ -466,6 +497,33 @@ mod tests {
 
     fn choices() -> Choices {
         Choices::suggested(Some(6.0), (1920, 1080))
+    }
+
+    #[test]
+    fn many_threads_leave_the_worker_count_to_the_engine() {
+        let at = Folders {
+            root: r"C:\BudgetVice".into(),
+        };
+        let given = |c: &Choices, threads| {
+            let mut all = at.environment(c);
+            many_threads(&mut all, c, threads);
+            all.into_iter().collect::<HashMap<_, _>>()
+        };
+        let mut c = choices();
+        let plain: HashMap<_, _> = at.environment(&c).into_iter().collect();
+        assert_eq!(given(&c, 12), plain);
+        let many = given(&c, 28);
+        assert!(!many.contains_key("LARP_PIPELINE_WORKERS"));
+        assert!(!many.contains_key("LARP_PRELOAD_THREADS"));
+        assert_eq!(many["LARP_IN_WORLD_PIPELINE_WORKERS"], "3");
+        assert_eq!(many.len(), plain.len() - 2);
+        c.extras = vec![
+            ("LARP_PIPELINE_WORKERS".into(), "5".into()),
+            ("LARP_IN_WORLD_PIPELINE_WORKERS".into(), "1".into()),
+        ];
+        let own = given(&c, 28);
+        assert_eq!(own["LARP_PIPELINE_WORKERS"], "5");
+        assert_eq!(own["LARP_IN_WORLD_PIPELINE_WORKERS"], "1");
     }
 
     #[test]
